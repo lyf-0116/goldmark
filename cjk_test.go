@@ -386,4 +386,151 @@ func TestEastAsianLineBreaks(t *testing.T) {
 		t,
 	)
 
+	no = 21
+	testutil.DoTestCase(
+		markdown,
+		testutil.MarkdownTestCase{
+			No:          no,
+			Description: "Soft line breaks around inline containers ending or starting with CodeSpan use the code span runes",
+			Markdown:    "commit\n[`e7d50326de51`](https://example.com)的\n\n的[`e7d50326de51`](https://example.com)\ncommit",
+			Expected:    "<p>commit\n<a href=\"https://example.com\"><code>e7d50326de51</code></a>的</p>\n<p>的<a href=\"https://example.com\"><code>e7d50326de51</code></a>\ncommit</p>",
+		},
+		t,
+	)
+
+	no = 22
+	testutil.DoTestCase(
+		markdown,
+		testutil.MarkdownTestCase{
+			No:          no,
+			Description: "Soft line breaks around nested inline containers wrapping CodeSpan inspect innermost inline rune",
+			Markdown:    "foo\n[*`code`*](https://example.com)的\n\n的[*`code`*](https://example.com)\nbar",
+			Expected:    "<p>foo\n<a href=\"https://example.com\"><em><code>code</code></em></a>的</p>\n<p>的<a href=\"https://example.com\"><em><code>code</code></em></a>\nbar</p>",
+		},
+		t,
+	)
+
+	no = 23
+	testutil.DoTestCase(
+		markdown,
+		testutil.MarkdownTestCase{
+			No:          no,
+			Description: "Soft line breaks around AutoLink inspect AutoLink label",
+			Markdown:    "See\n<https://example.com>的\n\n的<https://example.com>\nagain",
+			Expected:    "<p>See\n<a href=\"https://example.com\">https://example.com</a>的</p>\n<p>的<a href=\"https://example.com\">https://example.com</a>\nagain</p>",
+		},
+		t,
+	)
+
+	no = 24
+	testutil.DoTestCase(
+		markdown,
+		testutil.MarkdownTestCase{
+			No:          no,
+			Description: "Soft line breaks around Image treat Image as replaced object rather than its alt text",
+			Markdown:    "See\n![图](a.png)\nagain\n\nSee\n![](a.png)的\n\n的![](a.png)\nagain",
+			Expected:    "<p>See\n<img src=\"a.png\" alt=\"图\" />\nagain</p>\n<p>See\n<img src=\"a.png\" alt=\"\" />的</p>\n<p>的<img src=\"a.png\" alt=\"\" />\nagain</p>",
+		},
+		t,
+	)
+
+	markdown = testutil.NewMarkdownToStringFunc(
+		parser.New(),
+		html.New(
+			html.WithXHTML(),
+			html.WithUnsafe(),
+			html.WithLineBreakStrategy(html.SimpleEastAsianLineBreakStrategy),
+		),
+	)
+
+	no = 25
+	testutil.DoTestCase(
+		markdown,
+		testutil.MarkdownTestCase{
+			No:          no,
+			Description: "Soft line breaks around Image under SimpleEastAsianLineBreakStrategy treat Image as replaced object",
+			Markdown:    "中文\n![图](a.png)\n中文",
+			Expected:    "<p>中文\n<img src=\"a.png\" alt=\"图\" />\n中文</p>",
+		},
+		t,
+	)
+
+	no = 26
+	testutil.DoTestCase(
+		markdown,
+		testutil.MarkdownTestCase{
+			No:          no,
+			Description: "Fullwidth punctuation is treated as east asian wide",
+			Markdown:    "第一行，\n第二行。\n第一行（\n第二行）\n第一行１\n第二行２",
+			Expected:    "<p>第一行，第二行。第一行（第二行）第一行１第二行２</p>",
+		},
+		t,
+	)
+
+	markdown = testutil.NewMarkdownToStringFunc(
+		parser.New(
+			parser.WithExtensions(extension.NewFootnoteParser()),
+		),
+		html.New(
+			html.WithXHTML(),
+			html.WithUnsafe(),
+			html.WithExtensions(extension.NewFootnoteHTMLRenderer()),
+			html.WithLineBreakStrategy(html.CSSText3LineBreakStrategy),
+		),
+	)
+
+	no = 27
+	testutil.DoTestCase(
+		markdown,
+		testutil.MarkdownTestCase{
+			No:          no,
+			Description: "Soft line breaks around FootnoteReference use footnote index digits instead of skipping node",
+			Markdown:    "中文。[^1]\nEnglish\n\nSee\n[^1]。\n\n[^1]: Note.",
+			Expected:    "<p>中文。<sup id=\"fnref:1\"><a href=\"#fn:1\" class=\"footnote-ref\" role=\"doc-noteref\">1</a></sup>\nEnglish</p>\n<p>See\n<sup id=\"fnref1:1\"><a href=\"#fn:1\" class=\"footnote-ref\" role=\"doc-noteref\">1</a></sup>。</p>\n<div class=\"footnotes\" role=\"doc-endnotes\">\n<hr />\n<ol>\n<li id=\"fn:1\">\n<p>Note.&#160;<a href=\"#fnref:1\" class=\"footnote-backref\" role=\"doc-backlink\">&#x21a9;&#xfe0e;</a>&#160;<a href=\"#fnref1:1\" class=\"footnote-backref\" role=\"doc-backlink\">&#x21a9;&#xfe0e;</a></p>\n</li>\n</ol>\n</div>",
+		},
+		t,
+	)
+
+	markdown = testutil.NewMarkdownToStringFunc(
+		parser.New(),
+		html.New(
+			html.WithXHTML(),
+			html.WithUnsafe(),
+			html.WithLineBreakStrategy(html.CSSText3LineBreakStrategy),
+		),
+	)
+
+	no = 28
+	testutil.DoTestCase(
+		markdown,
+		testutil.MarkdownTestCase{
+			No:          no,
+			Description: "Soft line breaks at inline container boundaries walk up to enclosing inline siblings",
+			Markdown:    "[*a*\n](https://example.com)的\n\n的[\n*a*](https://example.com)\n\n[*a*\n](https://example.com)b",
+			Expected:    "<p><a href=\"https://example.com\"><em>a</em></a>的</p>\n<p>的<a href=\"https://example.com\"><em>a</em></a></p>\n<p><a href=\"https://example.com\"><em>a</em>\n</a>b</p>",
+		},
+		t,
+	)
+
+	markdown = testutil.NewMarkdownToStringFunc(
+		parser.New(),
+		html.New(
+			html.WithXHTML(),
+			html.WithUnsafe(),
+			html.WithLineBreakStrategy(html.SimpleEastAsianLineBreakStrategy),
+		),
+	)
+
+	no = 29
+	testutil.DoTestCase(
+		markdown,
+		testutil.MarkdownTestCase{
+			No:          no,
+			Description: "Soft line breaks inside Image alt text do not climb outside the Image node",
+			Markdown:    "![中\n](a.png)文\n\n中![\n文](a.png)",
+			Expected:    "<p><img src=\"a.png\" alt=\"中\n\" />文</p>\n<p>中<img src=\"a.png\" alt=\"\n文\" /></p>",
+		},
+		t,
+	)
+
 }

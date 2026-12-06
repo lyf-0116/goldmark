@@ -179,7 +179,13 @@ var cjkUnifiedIdeographsExtensionG = &unicode.RangeTable{
 
 // IsEastAsianWideRune returns true if the given rune is an east asian wide character, otherwise false.
 func IsEastAsianWideRune(r rune) bool {
-	return unicode.Is(unicode.Hiragana, r) ||
+	// Fullwidth forms such as U+FF0C FULLWIDTH COMMA, U+FF08 FULLWIDTH LEFT
+	// PARENTHESIS, and U+FF10-FULLWIDTH DIGIT ZERO are common in CJK prose but
+	// are outside the CJK Symbols and Punctuation block.
+	return r == 0x3000 ||
+		(0xFF01 <= r && r <= 0xFF60) ||
+		(0xFFE0 <= r && r <= 0xFFE6) ||
+		unicode.Is(unicode.Hiragana, r) ||
 		unicode.Is(unicode.Katakana, r) ||
 		unicode.Is(unicode.Han, r) ||
 		unicode.Is(unicode.Lm, r) ||
